@@ -1,0 +1,345 @@
+local SRC=[==[
+do
+local g=getgenv and getgenv()or _G
+local q=queue_on_teleport or queueonteleport
+if q and isfile and readfile and not g.UCUI_Q and isfile("UCUI_main.lua")then
+g.UCUI_Q=true
+pcall(q,'loadstring(readfile("UCUI_main.lua"))()')
+end
+end
+if not game:IsLoaded()then game.Loaded:Wait()end
+local P,R,U,TS,V,L,SS,RS,HS=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("TeleportService"),game:GetService("VirtualUser"),game:GetService("Lighting"),game:GetService("SoundService"),game:GetService("ReplicatedStorage"),game:GetService("HttpService")
+local lp,C,UI=P.LocalPlayer,{},nil
+local Rem=RS:WaitForChild("Remotes")
+local SR,SSy=Rem:WaitForChild("ShadowRequest"),Rem:WaitForChild("ShadowSync")
+local wm={__mode="k"}
+local S={ij=false,nc=false,at=false,al=false,mm=false,tpL=false,tpD=2,tpDs={},tpC={},dgL=false,dgD=2,dgDs={},dgC={},lCF=nil,alS={l={},t={},q=nil,o=setmetatable({},wm)},mmS=setmetatable({},wm),fuse=false,del=false,sel={},sync=nil,ncP={},ncO={},rQ=false,lK="",autoExec=false,c1x=0,c1y=0,c2x=0,c2y=0,c1en=false,c2en=false,autoTrig=false,proxFired={}}
+local cfgF="UCUI_TP_"..tostring(game.PlaceId)..".json"
+local pickTarget=nil
+local autoDone,c2w=false,false
+local alive,K=true,{}
+local function serCF(t,n)local c={}for i=1,n do if t[i]then c[tostring(i)]={t[i]:GetComponents()}end end return c end
+local function serDs(t)local ds={}for k,v in pairs(t)do ds[tostring(k)]=v end return ds end
+local function desCF(src,dst)if type(src)~="table"then return end for k,v in pairs(src)do local i=tonumber(k)if i and type(v)=="table"and#v==12 then dst[i]=CFrame.new(unpack(v))end end end
+local function desDs(src,dst)if type(src)~="table"then return end for k,v in pairs(src)do local i=tonumber(k)if i and type(v)=="number"and v>=0 then dst[i]=v end end end
+local function saveCfg()if not writefile then return end pcall(function()writefile(cfgF,HS:JSONEncode({tpD=S.tpD,tpDs=serDs(S.tpDs),tpC=serCF(S.tpC,2),dgD=S.dgD,dgDs=serDs(S.dgDs),dgC=serCF(S.dgC,10),autoExec=S.autoExec,c1x=S.c1x,c1y=S.c1y,c2x=S.c2x,c2y=S.c2y,c1en=S.c1en,c2en=S.c2en,autoTrig=S.autoTrig}))end)end
+local function loadCfg()if not(isfile and readfile and isfile(cfgF))then return end local ok,d=pcall(function()return HS:JSONDecode(readfile(cfgF))end)if not ok or type(d)~="table"then return end if type(d.tpD)=="number"and d.tpD>=0 then S.tpD=d.tpD end if type(d.dgD)=="number"and d.dgD>=0 then S.dgD=d.dgD end desDs(d.tpDs,S.tpDs)desCF(d.tpC,S.tpC)desDs(d.dgDs,S.dgDs)desCF(d.dgC,S.dgC)if type(d.autoExec)=="boolean"then S.autoExec=d.autoExec end if type(d.c1x)=="number"then S.c1x=d.c1x end if type(d.c1y)=="number"then S.c1y=d.c1y end if type(d.c2x)=="number"then S.c2x=d.c2x end if type(d.c2y)=="number"then S.c2y=d.c2y end if type(d.c1en)=="boolean"then S.c1en=d.c1en end if type(d.c2en)=="boolean"then S.c2en=d.c2en end if type(d.autoTrig)=="boolean"then S.autoTrig=d.autoTrig end end
+local function prot()if getgenv and getgenv().UPL then return end if getgenv then getgenv().UPL=true end lp.Idled:Connect(function()pcall(function()V:CaptureController()V:ClickButton2(Vector2.new())end)end)if hookmetamethod and getnamecallmethod and checkcaller then local o;o=hookmetamethod(game,"__namecall",function(s,...)local m=getnamecallmethod()if not checkcaller()then if m=="FireServer"and s.Name=="AfkRejoin"then return nil end if s==lp and(m=="Kick"or m=="kick")then return nil end if s==TS and(m=="Teleport"or m=="TeleportToPlaceInstance"or m=="TeleportAsync"or m=="TeleportPartyAsync"or m=="TeleportToPrivateServer")then return nil end end return o(s,...)end)end if hookfunction then pcall(function()local o;o=hookfunction(lp.Kick,function(s,...)if s==lp then return nil end return o(s,...)end)end)end end
+local function chr()return lp.Character end
+local function rt()local c=chr()return c and c:FindFirstChild("HumanoidRootPart")end
+local function hum()local c=chr()return c and c:FindFirstChildOfClass("Humanoid")end
+local function c3(r,g,b)return Color3.fromRGB(r,g,b)end
+local function u2(a,b,c,d)return UDim2.new(a,b,c,d)end
+local function cr(p,r)Instance.new("UICorner",p).CornerRadius=UDim.new(r and 1 or 0,r and 0 or 8)end
+local function pNm(k)return string.split(tostring(k),"|")[1]or tostring(k)end
+local function doDel()if not S.sync or not S.sync.Stacks then return end local lk,td,cn=S.sync.Locks or{},{},0 for k,v in pairs(S.sync.Stacks)do if type(v)=="number"and v>0 and not lk[k]and S.sel[pNm(k)]then td[k]={[1]=v}cn+=1 end end if cn>0 then pcall(function()SR:FireServer("DeleteMany",td)end)end end
+local function refList(f)if not UI or not UI.pL or not UI.mf or not UI.mSc then return end if not f and(not UI.mf.Visible or not UI.mSc.Visible)then return end if not S.sync or not S.sync.Stacks then return end local ns,sn={},{}for k in pairs(S.sync.Stacks)do local n=pNm(k)if not sn[n]then sn[n]=true table.insert(ns,n)end end table.sort(ns)local ky=table.concat(ns,"\0")if not f and ky==S.lK then return end S.lK=ky for _,c in ipairs(UI.pL:GetChildren())do if c:IsA("TextButton")then c:Destroy()end end local y=2 for _,n in ipairs(ns)do local b=Instance.new("TextButton",UI.pL)b.Size,b.Position,b.BackgroundColor3,b.TextColor3,b.Font,b.TextSize,b.Text=u2(1,-8,0,26),u2(0,4,0,y),S.sel[n]and c3(170,55,55)or c3(36,40,54),Color3.new(1,1,1),Enum.Font.GothamBold,11,(S.sel[n]and"[DEL] "or"")..n cr(b)b.MouseButton1Click:Connect(function()S.sel[n]=not S.sel[n]b.BackgroundColor3,b.Text=S.sel[n]and c3(170,55,55)or c3(36,40,54),(S.sel[n]and"[DEL] "or"")..n end)y+=29 end UI.pL.CanvasSize=u2(0,0,0,y+4)end
+local function qRef()if S.rQ then return end S.rQ=true task.delay(.25,function()S.rQ=false refList()end)end
+local function drag(f,h,cb)local d,mv,di,ds,sp=false,false h.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then d,mv,ds,sp=true,false,i.Position,f.Position i.Changed:Connect(function()if i.UserInputState==Enum.UserInputState.End then d=false if not mv and cb then cb()end end end)end end)h.InputChanged:Connect(function(i)if i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch then di=i end end)K[#K+1]=U.InputChanged:Connect(function(i)if i==di and d then local dl=i.Position-ds if dl.Magnitude>6 then mv=true end f.Position=u2(sp.X.Scale,sp.X.Offset+dl.X,sp.Y.Scale,sp.Y.Offset+dl.Y)end end)end
+local function mkBtn(p,y,tx,bg)local b=Instance.new("TextButton",p)b.Size,b.Position,b.BackgroundColor3,b.TextColor3,b.Font,b.TextSize,b.Text,b.Active=u2(1,-12,0,34),u2(0,4,0,y),bg,Color3.new(1,1,1),Enum.Font.GothamBold,11,tx,true cr(b)return b end
+local function mkIn(p,y,tx,v,vc)local r=Instance.new("Frame",p)r.Size,r.Position,r.BackgroundColor3,r.BorderSizePixel=u2(1,-12,0,36),u2(0,4,0,y),c3(30,33,45),0 cr(r)local l=Instance.new("TextLabel",r)l.Size,l.Position,l.BackgroundTransparency,l.TextColor3,l.Font,l.TextSize,l.TextXAlignment,l.Text=u2(.54,0,1,0),u2(0,8,0,0),1,c3(220,225,240),Enum.Font.GothamBold,11,Enum.TextXAlignment.Left,tx local x=Instance.new("TextBox",r)x.Size,x.Position,x.BackgroundColor3,x.TextColor3,x.Font,x.TextSize,x.Text,x.ClearTextOnFocus=u2(.4,0,0,26),u2(.56,0,.5,-13),c3(18,20,28),vc,Enum.Font.GothamBold,12,tostring(v),false cr(x)return x end
+local function mkScr(p,h,vis,y0,ph)y0=y0 or 68 ph=ph or 72 local s=Instance.new("ScrollingFrame",p)s.Size,s.Position,s.BackgroundTransparency,s.BorderSizePixel,s.ScrollBarThickness,s.ScrollBarImageColor3,s.CanvasSize,s.ScrollingDirection,s.Active,s.Visible=u2(1,-8,1,-ph),u2(0,4,0,y0),1,0,4,c3(110,120,155),u2(0,0,0,h),Enum.ScrollingDirection.Y,true,vis return s end
+local function mkTPRows(sc,y0,n,cfT,dsT)local out={}for i=1,n do local r=Instance.new("Frame",sc)r.Size,r.Position,r.BackgroundTransparency=u2(1,-12,0,34),u2(0,4,0,y0+(i-1)*38),1 local sb=Instance.new("TextButton",r)sb.Size,sb.BackgroundColor3,sb.TextColor3,sb.Font,sb.TextSize,sb.Text=u2(.35,-2,1,0),c3(48,82,152),Color3.new(1,1,1),Enum.Font.GothamBold,10,cfT[i]and"Saved "..i or"Save "..i cr(sb)local gb=Instance.new("TextButton",r)gb.Size,gb.Position,gb.BackgroundColor3,gb.TextColor3,gb.Font,gb.TextSize,gb.Text=u2(.35,-2,1,0),u2(.36,1,0,0),c3(64,68,88),Color3.new(1,1,1),Enum.Font.GothamBold,10,"TP "..i cr(gb)local db=Instance.new("TextBox",r)db.Size,db.Position,db.BackgroundColor3,db.TextColor3,db.Font,db.TextSize,db.Text,db.PlaceholderText,db.ClearTextOnFocus=u2(.27,0,1,0),u2(.73,0,0,0),c3(18,20,28),c3(120,225,255),Enum.Font.GothamBold,10,dsT[i]and tostring(dsT[i])or"","s",false cr(db)out[i]={s=sb,g=gb,d=db}end return out end
+local hideN=0
+local function hideUI(on)
+hideN=math.max(hideN+(on and 1 or -1),0)
+if UI and UI.sg then UI.sg.Enabled=hideN==0 end
+end
+local function clickPos(x,y)
+if not(x and y)or x<=0 or y<=0 then return end
+hideUI(true)
+pcall(function()
+task.wait(0.15)
+V:CaptureController()
+V:MoveMouse(Vector2.new(x,y))
+task.wait(0.05)
+V:ClickButton1(Vector2.new(x,y))
+task.wait(0.15)
+end)
+hideUI(false)
+end
+local function onLastTP()
+if not c2w then return end
+c2w=false
+task.delay(3,function()if alive and S.c2en then clickPos(S.c2x,S.c2y)end end)
+end
+local atRun,atC,atL=0,{},{}
+local function atAdd(d)if d:IsA("ProximityPrompt")or d:IsA("ClickDetector")then atL[d]=true end end
+local function atPos(d)
+local p=d.Parent
+if not p then return end
+if p:IsA("BasePart")then return p.Position end
+if p:IsA("Attachment")then return p.WorldPosition end
+if p:IsA("Model")then return p:GetPivot().Position end
+end
+local function fireObj(d,ps)
+pcall(function()
+if d:IsA("ProximityPrompt")then
+if fireproximityprompt then
+fireproximityprompt(d)
+else
+task.spawn(function()
+d:InputHoldBegin()
+task.wait(math.max(d.HoldDuration+0.1,0.15))
+d:InputHoldEnd()
+end)
+end
+elseif fireclickdetector then
+fireclickdetector(d)
+else
+local cam=workspace.CurrentCamera
+if cam then
+local sp,on=cam:WorldToViewportPoint(ps)
+if on then clickPos(sp.X,sp.Y)end
+end
+end
+end)
+end
+local function scanProx()
+local r=rt()
+if not r then return end
+local pos,hit=r.Position,{}
+for d in pairs(atL)do
+local ps=atPos(d)
+if ps and(d:IsA("ClickDetector")or d.Enabled)and(pos-ps).Magnitude<=d.MaxActivationDistance then
+if not S.proxFired[d]then S.proxFired[d]=true hit[#hit+1]={d,ps}end
+else
+S.proxFired[d]=nil
+end
+end
+for _,h in ipairs(hit)do fireObj(h[1],h[2])end
+end
+local function atClear()
+atRun=atRun+1
+for _,c in ipairs(atC)do c:Disconnect()end
+atC,atL,S.proxFired={},{},{}
+end
+local function startAutoTrig()
+atClear()
+S.autoTrig=true
+local id=atRun
+atC[1]=workspace.DescendantAdded:Connect(atAdd)
+atC[2]=workspace.DescendantRemoving:Connect(function(d)atL[d]=nil S.proxFired[d]=nil end)
+for _,d in ipairs(workspace:GetDescendants())do atAdd(d)end
+task.spawn(function()
+while atRun==id do
+pcall(scanProx)
+task.wait(0.25)
+end
+end)
+end
+local function stopAutoTrig()
+S.autoTrig=false
+atClear()
+end
+local function mkGui()
+local gp=lp:FindFirstChildOfClass("PlayerGui")or lp:WaitForChild("PlayerGui",10)if not gp then return end
+local o=gp:FindFirstChild("UnifiedControlUI")if o then o:Destroy()end
+local sg=Instance.new("ScreenGui",gp)sg.Name,sg.ResetOnSpawn,sg.IgnoreGuiInset,sg.DisplayOrder="UnifiedControlUI",false,true,9999
+local tc=Instance.new("TextButton",sg)tc.Name,tc.Size,tc.Position,tc.BackgroundColor3,tc.Text,tc.BorderSizePixel,tc.Active="MenuToggleBtn",u2(0,46,0,46),u2(1,-264,.5,-110),c3(22,26,38),"",0,true cr(tc,true)
+local cg=Instance.new("UIGradient",tc)cg.Color,cg.Rotation=ColorSequence.new(c3(56,142,255),c3(130,82,255)),45
+local cs=Instance.new("UIStroke",tc)cs.Color,cs.Thickness=c3(190,220,255),1.8
+local ic=Instance.new("Frame",tc)ic.Size,ic.Position,ic.Rotation,ic.BackgroundColor3,ic.BorderSizePixel=u2(0,18,0,18),u2(.5,-9,.5,-9),45,c3(240,248,255),0 cr(ic)
+local ii=Instance.new("Frame",tc)ii.Size,ii.Position,ii.BackgroundColor3,ii.BorderSizePixel=u2(0,8,0,8),u2(.5,-4,.5,-4),c3(56,142,255),0 cr(ii,true)
+local mf=Instance.new("Frame",sg)mf.Size,mf.Position,mf.BackgroundColor3,mf.BorderSizePixel,mf.Active=u2(0,206,0,260),u2(1,-214,.5,-110),c3(22,24,32),0,true cr(mf)
+local ms=Instance.new("UIStroke",mf)ms.Color,ms.Thickness=c3(58,64,86),1.2
+local hd=Instance.new("Frame",mf)hd.Size,hd.BackgroundColor3,hd.BorderSizePixel,hd.Active=u2(1,0,0,34),c3(32,35,47),0,true cr(hd)
+local hf=Instance.new("Frame",hd)hf.Size,hf.Position,hf.BackgroundColor3,hf.BorderSizePixel=u2(1,0,0,12),u2(0,0,1,-12),c3(32,35,47),0
+local tl=Instance.new("TextLabel",hd)tl.Size,tl.Position,tl.BackgroundTransparency,tl.TextColor3,tl.Font,tl.TextSize,tl.TextXAlignment,tl.Text=u2(1,-76,1,0),u2(0,12,0,0),1,c3(235,238,248),Enum.Font.GothamBold,13,Enum.TextXAlignment.Left,"Control Menu"
+local dgB=Instance.new("TextButton",hd)dgB.Name,dgB.Size,dgB.Position,dgB.BackgroundColor3,dgB.TextColor3,dgB.Font,dgB.TextSize,dgB.Text,dgB.BorderSizePixel,dgB.Active="DungeonBtn",u2(0,24,0,24),u2(1,-58,.5,-12),c3(48,82,152),Color3.new(1,1,1),Enum.Font.GothamBold,11,"D",0,true cr(dgB,true)
+local dgS=Instance.new("UIStroke",dgB)dgS.Color,dgS.Thickness=c3(120,180,255),1.2
+local mmB=Instance.new("TextButton",hd)mmB.Name,mmB.Size,mmB.Position,mmB.BackgroundColor3,mmB.TextColor3,mmB.Font,mmB.TextSize,mmB.Text,mmB.BorderSizePixel,mmB.Active="MuteMapBtn",u2(0,24,0,24),u2(1,-30,.5,-12),S.mm and c3(0,160,95)or c3(24,27,36),Color3.new(1,1,1),Enum.Font.GothamBold,12,S.mm and"🔇"or"🔊",0,true cr(mmB,true)
+local mmS=Instance.new("UIStroke",mmB)mmS.Color,mmS.Thickness=S.mm and c3(80,255,170)or c3(70,80,105),1.2 drag(mf,hd)
+local tb=Instance.new("Frame",mf)tb.Size,tb.Position,tb.BackgroundColor3,tb.BorderSizePixel=u2(1,-12,0,26),u2(0,6,0,38),c3(16,18,24),0 cr(tb)
+local function mkTab(i,tx,a)local b=Instance.new("TextButton",tb)b.Size,b.Position,b.BackgroundColor3,b.TextColor3,b.Font,b.TextSize,b.Text=u2(.5,-3,1,-4),u2((i-1)*.5,2,0,2),a and c3(48,82,152)or c3(26,29,38),a and Color3.new(1,1,1)or c3(175,182,205),Enum.Font.GothamBold,11,tx cr(b)return b end
+local mt,tt=mkTab(1,"Main",true),mkTab(2,"TP",false)
+local mSc=mkScr(mf,288,true)
+local ijB,alB,fB,dB=mkBtn(mSc,4,"Inf Jump: OFF",c3(38,42,56)),mkBtn(mSc,42,"Anti Lag: OFF",c3(38,42,56)),mkBtn(mSc,80,"Auto Fuse All: OFF",c3(38,42,56)),mkBtn(mSc,118,"Auto Delete Selected: OFF",c3(38,42,56))
+local pL=Instance.new("ScrollingFrame",mSc)pL.Size,pL.Position,pL.BackgroundColor3,pL.BorderSizePixel,pL.ScrollBarThickness=u2(1,-12,0,124),u2(0,4,0,156),c3(16,18,24),0,4 cr(pL)
+local tpSc=mkScr(mf,242,false)
+local ncB=mkBtn(tpSc,4,"No Clip: OFF",c3(38,42,56))
+local atB=mkBtn(tpSc,42,"Anti TP: OFF",c3(38,42,56))
+local tpDB=mkIn(tpSc,80,"TP Delay (s)",S.tpD,c3(120,225,255))
+local tpAB=mkBtn(tpSc,120,"Auto TP 1->2: OFF",c3(38,42,56))
+local tpSB=mkTPRows(tpSc,160,2,S.tpC,S.tpDs)
+local df=Instance.new("Frame",sg)df.Size,df.Position,df.BackgroundColor3,df.BorderSizePixel,df.Active,df.Visible=u2(0,206,0,260),u2(0,4,.5,-118),c3(22,24,32),0,true,false cr(df)Instance.new("UIScale",df).Scale=.6
+local ds=Instance.new("UIStroke",df)ds.Color,ds.Thickness=c3(58,64,86),1.2
+local dh=Instance.new("Frame",df)dh.Size,dh.BackgroundColor3,dh.BorderSizePixel,dh.Active=u2(1,0,0,34),c3(32,35,47),0,true cr(dh)
+local dhf=Instance.new("Frame",dh)dhf.Size,dhf.Position,dhf.BackgroundColor3,dhf.BorderSizePixel=u2(1,0,0,12),u2(0,0,1,-12),c3(32,35,47),0
+local dt=Instance.new("TextLabel",dh)dt.Size,dt.Position,dt.BackgroundTransparency,dt.TextColor3,dt.Font,dt.TextSize,dt.TextXAlignment,dt.Text=u2(1,-44,1,0),u2(0,12,0,0),1,c3(235,238,248),Enum.Font.GothamBold,13,Enum.TextXAlignment.Left,"Dungeon"
+local dx=Instance.new("TextButton",dh)dx.Size,dx.Position,dx.BackgroundColor3,dx.TextColor3,dx.Font,dx.TextSize,dx.Text,dx.BorderSizePixel=u2(0,24,0,24),u2(1,-30,.5,-12),c3(150,55,55),Color3.new(1,1,1),Enum.Font.GothamBold,11,"X",0 cr(dx,true)drag(df,dh)
+local dgSc=mkScr(df,1050,true,38,42)
+local dgIJ=mkBtn(dgSc,4,"Inf Jump: OFF",c3(38,42,56))
+local dgNC=mkBtn(dgSc,42,"No Clip: OFF",c3(38,42,56))
+local dgAT=mkBtn(dgSc,80,"Anti TP: OFF",c3(38,42,56))
+local dgDB=mkIn(dgSc,118,"TP Delay (s)",S.dgD,c3(120,225,255))
+local dgAB=mkBtn(dgSc,158,"Auto TP 1->10: OFF",c3(38,42,56))
+local dgSB=mkTPRows(dgSc,198,10,S.dgC,S.dgDs)
+local aeB=mkBtn(dgSc,582,"Auto Execute: OFF",c3(38,42,56))
+local c1xB=mkIn(dgSc,620,"Clicker1 X",S.c1x,c3(120,225,255))
+local c1yB=mkIn(dgSc,660,"Clicker1 Y",S.c1y,c3(120,225,255))
+local c1eB=mkBtn(dgSc,700,"Clicker1: OFF",c3(38,42,56))
+local c1pB=mkBtn(dgSc,738,"Pick C1 Pos",c3(48,82,152))
+local c2xB=mkIn(dgSc,776,"Clicker2 X",S.c2x,c3(120,225,255))
+local c2yB=mkIn(dgSc,816,"Clicker2 Y",S.c2y,c3(120,225,255))
+local c2eB=mkBtn(dgSc,856,"Clicker2: OFF",c3(38,42,56))
+local c2pB=mkBtn(dgSc,894,"Pick C2 Pos",c3(48,82,152))
+local atgB=mkBtn(dgSc,932,"Auto Trigger: OFF",c3(38,42,56))
+local function sw(t)mSc.Visible,tpSc.Visible=t==1,t==2 for i,b in ipairs({mt,tt})do b.BackgroundColor3,b.TextColor3=t==i and c3(48,82,152)or c3(26,29,38),t==i and Color3.new(1,1,1)or c3(175,182,205)end end
+mt.MouseButton1Click:Connect(function()sw(1)refList()end)tt.MouseButton1Click:Connect(function()sw(2)end)drag(tc,tc,function()mf.Visible=not mf.Visible if mf.Visible and mSc.Visible then refList()end end)
+dgB.MouseButton1Click:Connect(function()df.Visible=not df.Visible end)dx.MouseButton1Click:Connect(function()df.Visible=false end)
+local function mkDot(c)local d=Instance.new("Frame",sg)d.Name,d.Size,d.AnchorPoint,d.BackgroundColor3,d.BorderSizePixel,d.Active,d.ZIndex,d.Visible="ClickDot",u2(0,8,0,8),Vector2.new(.5,.5),c,0,false,50,false cr(d,true)local k=Instance.new("UIStroke",d)k.Color,k.Thickness=Color3.new(1,1,1),1 return d end
+local d1,d2=mkDot(c3(255,50,50)),mkDot(c3(50,140,255))
+return{d1=d1,d2=d2,sg=sg,mf=mf,mSc=mSc,df=df,ij=ijB,dgIJ=dgIJ,nc=ncB,dgNC=dgNC,at=atB,dgAT=dgAT,al=alB,mm=mmB,mmS=mmS,tpD=tpDB,tpA=tpAB,tpS=tpSB,dgD=dgDB,dgA=dgAB,dgS=dgSB,fB=fB,dB=dB,pL=pL,ae=aeB,c1x=c1xB,c1y=c1yB,c1e=c1eB,c1p=c1pB,c2x=c2xB,c2y=c2yB,c2e=c2eB,c2p=c2pB,atg=atgB}
+end
+local function setB(b,on,tx)if b then b.Text,b.BackgroundColor3=tx..(on and": ON"or": OFF"),on and c3(0,160,95)or c3(38,42,56)end end
+local function setP(b1,b2,on,tx)setB(b1,on,tx)setB(b2,on,tx)end
+local function setMM(on)if UI and UI.mm then UI.mm.Text,UI.mm.BackgroundColor3=on and"🔇"or"🔊",on and c3(0,160,95)or c3(24,27,36)if UI.mmS then UI.mmS.Color=on and c3(80,255,170)or c3(70,80,105)end end end
+local function stopIJ()S.ij=false if C.ij then C.ij:Disconnect()C.ij=nil end setP(UI and UI.ij,UI and UI.dgIJ,false,"Inf Jump")end
+local function startIJ()S.ij=true setP(UI and UI.ij,UI and UI.dgIJ,true,"Inf Jump")if C.ij then C.ij:Disconnect()end C.ij=U.JumpRequest:Connect(function()local h=hum()if S.ij and h then h:ChangeState(Enum.HumanoidStateType.Jumping)end end)end
+local function cacheNC()S.ncP,S.ncO={},{}local c=chr()if not c then return end for _,p in ipairs(c:GetDescendants())do if p:IsA("BasePart")then table.insert(S.ncP,p)end end end
+local function stopNC()S.nc=false if C.nc then C.nc:Disconnect()C.nc=nil end if C.ncA then C.ncA:Disconnect()C.ncA=nil end for _,p in ipairs(S.ncP)do if p and p.Parent and S.ncO[p]then p.CanCollide=true end end S.ncP,S.ncO={},{}setP(UI and UI.nc,UI and UI.dgNC,false,"No Clip")end
+local function startNC()S.nc=true setP(UI and UI.nc,UI and UI.dgNC,true,"No Clip")cacheNC()if C.nc then C.nc:Disconnect()end if C.ncA then C.ncA:Disconnect()end local c=chr()if c then C.ncA=c.DescendantAdded:Connect(function(p)if S.nc and p:IsA("BasePart")then table.insert(S.ncP,p)end end)end C.nc=R.Stepped:Connect(function()if not S.nc then return end for i=#S.ncP,1,-1 do local p=S.ncP[i]if p and p.Parent then if p.CanCollide then S.ncO[p]=true p.CanCollide=false end else if p then S.ncO[p]=nil end table.remove(S.ncP,i)end end end)end
+local function stopAT()S.at=false if C.at then C.at:Disconnect()C.at=nil end setP(UI and UI.at,UI and UI.dgAT,false,"Anti TP")end
+local function startAT()S.at=true setP(UI and UI.at,UI and UI.dgAT,true,"Anti TP")local r=rt()S.lCF=r and r.CFrame if C.at then C.at:Disconnect()end C.at=R.Heartbeat:Connect(function()if not S.at then return end local x=rt()if not x then return end if S.lCF and(x.Position-S.lCF.Position).Magnitude>45 then x.AssemblyLinearVelocity,x.CFrame=Vector3.zero,S.lCF return end S.lCF=x.CFrame end)end
+local function alObj(o)if not o or not o.Parent then return end local sv=S.alS.o if o:IsA("ParticleEmitter")or o:IsA("Trail")or o:IsA("Smoke")or o:IsA("Fire")or o:IsA("Sparkles")or o:IsA("Beam")or o:IsA("PostEffect")or o:IsA("BlurEffect")or o:IsA("SunRaysEffect")or o:IsA("ColorCorrectionEffect")or o:IsA("BloomEffect")or o:IsA("DepthOfFieldEffect")then if not sv[o]then sv[o]={Enabled=o.Enabled}end pcall(function()o.Enabled=false end)elseif o:IsA("Explosion")then if not sv[o]then sv[o]={Visible=o.Visible}end pcall(function()o.Visible=false end)elseif o:IsA("Decal")or o:IsA("Texture")then if not sv[o]then sv[o]={Transparency=o.Transparency}end pcall(function()o.Transparency=1 end)elseif o:IsA("MeshPart")then if not sv[o]then sv[o]={Material=o.Material,Reflectance=o.Reflectance,CastShadow=o.CastShadow,TextureID=o.TextureID}end pcall(function()o.Material,o.Reflectance,o.CastShadow,o.TextureID=Enum.Material.SmoothPlastic,0,false,""end)elseif o:IsA("BasePart")and not o:IsA("Terrain")then if not sv[o]then sv[o]={Material=o.Material,Reflectance=o.Reflectance,CastShadow=o.CastShadow}end pcall(function()o.Material,o.Reflectance,o.CastShadow=Enum.Material.SmoothPlastic,0,false end)end end
+local function stopAL()S.al=false if C.al then C.al:Disconnect()C.al=nil end pcall(function()if S.alS.q~=nil then settings().Rendering.QualityLevel=S.alS.q end end)for k,v in pairs(S.alS.l)do pcall(function()L[k]=v end)end local tr=workspace:FindFirstChildOfClass("Terrain")if tr then for k,v in pairs(S.alS.t)do pcall(function()tr[k]=v end)end end for o,pr in pairs(S.alS.o)do if o and o.Parent then for k,v in pairs(pr)do pcall(function()o[k]=v end)end end end S.alS={l={},t={},q=nil,o=setmetatable({},wm)}setB(UI and UI.al,false,"Anti Lag")end
+local function startAL()if S.al then return end S.al=true setB(UI and UI.al,true,"Anti Lag")pcall(function()S.alS.q=settings().Rendering.QualityLevel settings().Rendering.QualityLevel=Enum.QualityLevel.Level01 end)S.alS.l={GlobalShadows=L.GlobalShadows,FogEnd=L.FogEnd,Brightness=L.Brightness,EnvironmentDiffuseScale=L.EnvironmentDiffuseScale,EnvironmentSpecularScale=L.EnvironmentSpecularScale}pcall(function()L.GlobalShadows,L.FogEnd,L.EnvironmentDiffuseScale,L.EnvironmentSpecularScale=false,9e9,0,0 end)local tr=workspace:FindFirstChildOfClass("Terrain")if tr then S.alS.t={WaterWaveSize=tr.WaterWaveSize,WaterWaveSpeed=tr.WaterWaveSpeed,WaterReflectance=tr.WaterReflectance,WaterTransparency=tr.WaterTransparency}pcall(function()tr.WaterWaveSize,tr.WaterWaveSpeed,tr.WaterReflectance,tr.WaterTransparency=0,0,0,0 end)end if C.al then C.al:Disconnect()end C.al=workspace.DescendantAdded:Connect(function(d)if S.al then task.defer(function()if S.al then alObj(d)end end)end end)local st=S.alS task.spawn(function()for _,rtO in ipairs({L,workspace})do for n,d in ipairs(rtO:GetDescendants())do if not S.al or S.alS~=st then return end alObj(d)if n%400==0 then task.wait()end end end end)end
+local function muteSnd(s)if not s or not s:IsA("Sound")then return end local c=chr()if c and s:IsDescendantOf(c)then return end if S.mmS[s]==nil then S.mmS[s]=s.Volume end pcall(function()s.Volume=0 end)end
+local function stopMM()S.mm=false if C.mmW then C.mmW:Disconnect()C.mmW=nil end if C.mmS then C.mmS:Disconnect()C.mmS=nil end for s,v in pairs(S.mmS)do if s and s.Parent then pcall(function()s.Volume=v end)end end S.mmS=setmetatable({},wm)setMM(false)end
+local function startMM()if S.mm then return end S.mm=true setMM(true)for _,d in ipairs(workspace:GetDescendants())do muteSnd(d)end for _,d in ipairs(SS:GetDescendants())do muteSnd(d)end if C.mmW then C.mmW:Disconnect()end if C.mmS then C.mmS:Disconnect()end C.mmW=workspace.DescendantAdded:Connect(function(d)if S.mm and d:IsA("Sound")then task.defer(function()if S.mm then muteSnd(d)end end)end end)C.mmS=SS.DescendantAdded:Connect(function(d)if S.mm and d:IsA("Sound")then task.defer(function()if S.mm then muteSnd(d)end end)end end)end
+local function saveCF(t,i,b)local r=rt()if not r then return end t[i]=r.CFrame saveCfg()if b then b.Text,b.BackgroundColor3="Saved "..i,c3(0,150,90)task.delay(.35,function()if b then b.BackgroundColor3=c3(48,82,152)end end)end end
+local function hasAny(t,n)for i=1,n do if t[i]then return true end end end
+local function tpCF(c)local r=rt()if not c or not r then return end pcall(function()r.AssemblyLinearVelocity,r.CFrame=Vector3.zero,c S.lCF=c end)end
+local function stopTpL()S.tpL=false setB(UI and UI.tpA,false,"Auto TP 1->2")end
+local function stopDgL()S.dgL=false setB(UI and UI.dgA,false,"Auto TP 1->10")end
+local function startTpL()
+if S.tpL or not hasAny(S.tpC,2)then return end
+stopDgL()S.tpL=true setB(UI and UI.tpA,true,"Auto TP 1->2")
+task.spawn(function()
+while S.tpL do
+if not hasAny(S.tpC,2)then stopTpL()break end
+for i=1,2 do
+if not S.tpL then break end
+if S.tpC[i]then tpCF(S.tpC[i])local w,e=S.tpDs[i]or S.tpD,0 while S.tpL and e<w do e+=task.wait(.1)end end
+end
+task.wait(.05)
+end
+end)
+end
+local function startDgL()
+if S.dgL or not hasAny(S.dgC,10)then return end
+stopTpL()S.dgL=true setB(UI and UI.dgA,true,"Auto TP 1->10")
+task.spawn(function()
+while S.dgL do
+if not hasAny(S.dgC,10)then stopDgL()break end
+local last=0
+for i=1,10 do if S.dgC[i]then last=i end end
+for i=1,10 do
+if not S.dgL then break end
+if S.dgC[i]then tpCF(S.dgC[i])if i==last then onLastTP()end local w,e=S.dgDs[i]or S.dgD,0 while S.dgL and e<w do e+=task.wait(.1)end end
+end
+task.wait(.05)
+end
+end)
+end
+local function tryAuto()
+if autoDone or not S.autoExec then return end
+autoDone=true
+task.spawn(function()
+while alive and not rt()do task.wait(.2)end
+task.wait(1)
+if not alive or not S.autoExec then return end
+if UI and UI.df then UI.df.Visible=true end
+c2w=true
+startAT()startDgL()
+if S.c1en then clickPos(S.c1x,S.c1y)end
+startAutoTrig()setB(UI and UI.atg,true,"Auto Trigger")
+end)
+end
+local function updDots()
+if not UI or not UI.sg then return end
+local o=UI.sg.AbsolutePosition
+for _,t in ipairs({{UI.d1,S.c1x,S.c1y},{UI.d2,S.c2x,S.c2y}})do
+t[1].Visible=t[2]>0 and t[3]>0
+t[1].Position=u2(0,t[2]-o.X,0,t[3]-o.Y)
+end
+end
+local function bindTP(btns,n,cfT,dsT,stopFn)for i=1,n do btns[i].s.MouseButton1Click:Connect(function()saveCF(cfT,i,btns[i].s)end)btns[i].g.MouseButton1Click:Connect(function()stopFn()tpCF(cfT[i])end)btns[i].d.FocusLost:Connect(function()local tx=btns[i].d.Text if tx==""then dsT[i]=nil saveCfg()return end local num=tonumber(tx)if num and num>=0 then dsT[i]=num saveCfg()else btns[i].d.Text=dsT[i]and tostring(dsT[i])or""end end)end end
+local function bind()
+if not UI then return end
+local function tgIJ()if S.ij then stopIJ()else startIJ()end end
+local function tgNC()if S.nc then stopNC()else startNC()end end
+local function tgAT()if S.at then stopAT()else startAT()end end
+UI.ij.MouseButton1Click:Connect(tgIJ)UI.dgIJ.MouseButton1Click:Connect(tgIJ)
+UI.nc.MouseButton1Click:Connect(tgNC)UI.dgNC.MouseButton1Click:Connect(tgNC)
+UI.at.MouseButton1Click:Connect(tgAT)UI.dgAT.MouseButton1Click:Connect(tgAT)
+UI.al.MouseButton1Click:Connect(function()if S.al then stopAL()else startAL()end end)
+UI.mm.MouseButton1Click:Connect(function()if S.mm then stopMM()else startMM()end end)
+UI.tpD.FocusLost:Connect(function()local n=tonumber(UI.tpD.Text)if n and n>=0 then S.tpD=n saveCfg()else UI.tpD.Text=tostring(S.tpD)end end)
+UI.dgD.FocusLost:Connect(function()local n=tonumber(UI.dgD.Text)if n and n>=0 then S.dgD=n saveCfg()else UI.dgD.Text=tostring(S.dgD)end end)
+UI.tpA.MouseButton1Click:Connect(function()if S.tpL then stopTpL()else startTpL()end end)
+UI.dgA.MouseButton1Click:Connect(function()if S.dgL then stopDgL()else startDgL()end end)
+bindTP(UI.tpS,2,S.tpC,S.tpDs,stopTpL)bindTP(UI.dgS,10,S.dgC,S.dgDs,stopDgL)
+UI.fB.MouseButton1Click:Connect(function()S.fuse=not S.fuse setB(UI.fB,S.fuse,"Auto Fuse All")end)
+UI.dB.MouseButton1Click:Connect(function()S.del=not S.del setB(UI.dB,S.del,"Auto Delete Selected")if S.del then doDel()end end)
+UI.ae.MouseButton1Click:Connect(function()S.autoExec=not S.autoExec setB(UI.ae,S.autoExec,"Auto Execute")saveCfg()end)
+UI.c1x.FocusLost:Connect(function()local n=tonumber(UI.c1x.Text)if n and n>=0 then S.c1x=n updDots()saveCfg()else UI.c1x.Text=tostring(S.c1x)end end)
+UI.c1y.FocusLost:Connect(function()local n=tonumber(UI.c1y.Text)if n and n>=0 then S.c1y=n updDots()saveCfg()else UI.c1y.Text=tostring(S.c1y)end end)
+UI.c1e.MouseButton1Click:Connect(function()S.c1en=not S.c1en setB(UI.c1e,S.c1en,"Clicker1")saveCfg()end)
+UI.c1p.MouseButton1Click:Connect(function()if pickTarget then return end pickTarget="c1"hideUI(true)task.delay(8,function()if pickTarget=="c1"then pickTarget=nil hideUI(false)if UI and UI.c1p then UI.c1p.Text="Pick C1 Pos"end end end)end)
+UI.c2x.FocusLost:Connect(function()local n=tonumber(UI.c2x.Text)if n and n>=0 then S.c2x=n updDots()saveCfg()else UI.c2x.Text=tostring(S.c2x)end end)
+UI.c2y.FocusLost:Connect(function()local n=tonumber(UI.c2y.Text)if n and n>=0 then S.c2y=n updDots()saveCfg()else UI.c2y.Text=tostring(S.c2y)end end)
+UI.c2e.MouseButton1Click:Connect(function()S.c2en=not S.c2en setB(UI.c2e,S.c2en,"Clicker2")saveCfg()end)
+UI.c2p.MouseButton1Click:Connect(function()if pickTarget then return end pickTarget="c2"hideUI(true)task.delay(8,function()if pickTarget=="c2"then pickTarget=nil hideUI(false)if UI and UI.c2p then UI.c2p.Text="Pick C2 Pos"end end end)end)
+UI.atg.MouseButton1Click:Connect(function()if S.autoTrig then stopAutoTrig()setB(UI.atg,false,"Auto Trigger")else startAutoTrig()setB(UI.atg,true,"Auto Trigger")end saveCfg()end)
+updDots()
+UI.sg:GetPropertyChangedSignal("AbsolutePosition"):Connect(updDots)
+setB(UI.ae,S.autoExec,"Auto Execute")
+setB(UI.c1e,S.c1en,"Clicker1")
+setB(UI.c2e,S.c2en,"Clicker2")
+setB(UI.atg,S.autoTrig,"Auto Trigger")
+K[#K+1]=U.InputBegan:Connect(function(input)
+if not pickTarget then return end
+if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
+local x,y=math.floor(input.Position.X),math.floor(input.Position.Y)
+if pickTarget=="c1"then
+S.c1x,S.c1y=x,y
+if UI and UI.c1x then UI.c1x.Text=tostring(x)end
+if UI and UI.c1y then UI.c1y.Text=tostring(y)end
+if UI and UI.c1p then UI.c1p.Text="Pick C1 Pos"end
+elseif pickTarget=="c2"then
+S.c2x,S.c2y=x,y
+if UI and UI.c2x then UI.c2x.Text=tostring(x)end
+if UI and UI.c2y then UI.c2y.Text=tostring(y)end
+if UI and UI.c2p then UI.c2p.Text="Pick C2 Pos"end
+end
+pickTarget=nil
+hideUI(false)
+updDots()
+saveCfg()
+end)
+end
+K[#K+1]=SSy.OnClientEvent:Connect(function(d)if type(d)=="table"and d.Stacks then S.sync=d qRef()if S.del then task.defer(doDel)end end end)
+task.spawn(function()while alive do if S.fuse then pcall(function()SR:FireServer("FuseAll","All")end)end if S.del then doDel()end task.wait(1.5)end end)
+local G=getgenv and getgenv()or _G
+if G.UCUI_STOP then pcall(G.UCUI_STOP)end
+G.UCUI_STOP=function()
+alive=false
+S.fuse,S.del=false,false
+for _,c in ipairs(K)do pcall(function()c:Disconnect()end)end
+for _,f in ipairs({stopTpL,stopDgL,stopIJ,stopNC,stopAT,stopAutoTrig,stopAL,stopMM})do pcall(f)end
+end
+loadCfg()prot()UI=mkGui()bind()
+if S.autoExec then tryAuto()elseif S.autoTrig then startAutoTrig()end
+K[#K+1]=lp.CharacterAdded:Connect(function()
+local wI,wN,wA,wD=S.ij,S.nc,S.at,S.dgL and S.autoExec
+stopTpL()stopDgL()stopIJ()stopNC()stopAT()
+S.proxFired={}
+task.wait(.5)
+if not alive then return end
+if wI then startIJ()end if wN then startNC()end if wA then startAT()end if wD then startDgL()end
+end)
+]==]
+if writefile then pcall(writefile,"UCUI_main.lua",SRC)end
+assert(loadstring(SRC))()
